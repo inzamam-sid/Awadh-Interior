@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { getCustomers, createCustomer, updateCustomer, } from "../services/customerService";
+import { getCustomers, createCustomer, updateCustomer, deleteCustomer, } from "../services/customerService";
 
 function Customers() {
   const [customers, setCustomers] = useState([]);
@@ -113,6 +113,24 @@ const handleEditCustomer = async (e) => {
     );
   } finally {
     setFormLoading(false);
+  }
+};
+
+const handleDeleteCustomer = async (customerId) => {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this customer? This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await deleteCustomer(customerId);
+
+    setSelectedCustomer(null);
+    await fetchCustomers();
+  } catch (err) {
+    console.error("Error deleting customer:", err);
+    alert(err.response?.data?.message || "Failed to delete customer.");
   }
 };
 
@@ -263,6 +281,13 @@ if (selectedCustomer) {
             className="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             ← Back to Customers
+          </button>
+
+          <button
+            onClick={() => handleDeleteCustomer(customer._id)}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors"
+          >
+            Delete Customer
           </button>
         </div>
       </div>
