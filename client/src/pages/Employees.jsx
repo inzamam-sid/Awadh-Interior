@@ -1,8 +1,30 @@
 import { useEffect, useState } from "react";
-import { getEmployees } from "../services/employeeService";
+import { getEmployees, createEmployee,} from "../services/employeeService";
 function Employees() {
     const [employees, setEmployees] = useState([]);
     const [search, setSearch] = useState("");
+    const [showForm, setShowForm] = useState(false);
+    const [formLoading, setFormLoading] = useState(false);
+    const [formError, setFormError] = useState("");
+
+    const [formData, setFormData] = useState({
+    employeeCode: "",
+    name: "",
+    phone: "",
+    email: "",
+    designation: "",
+    department: "",
+    skills: [],
+    joiningDate: "",
+    salary: "",
+    emergencyContact: {
+        name: "",
+        phone: "",
+        relationship: "",
+    },
+    status: "ACTIVE",
+    notes: "",
+    });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -20,6 +42,62 @@ function Employees() {
         setLoading(false);
     }
     };
+
+    const handleAddEmployee = async (e) => {
+        e.preventDefault();
+
+        try {
+            setFormLoading(true);
+            setFormError("");
+
+            const payload = {
+            ...formData,
+            salary: formData.salary === "" ? null : Number(formData.salary),
+
+            joiningDate: formData.joiningDate
+                ? new Date(`${formData.joiningDate}T00:00:00.000Z`).toISOString()
+                : undefined,
+
+            emergencyContact:
+                Object.values(formData.emergencyContact).some((value) => value.trim())
+                ? formData.emergencyContact
+                : undefined,
+            };
+
+            await createEmployee(payload);
+
+            setFormData({
+            employeeCode: "",
+            name: "",
+            phone: "",
+            email: "",
+            designation: "",
+            department: "",
+            skills: [],
+            joiningDate: "",
+            salary: "",
+            emergencyContact: {
+                name: "",
+                phone: "",
+                relationship: "",
+            },
+            status: "ACTIVE",
+            notes: "",
+            });
+
+            setShowForm(false);
+
+            await fetchEmployees();
+        } catch (err) {
+            console.error("Error creating employee:", err);
+
+            setFormError(
+            err.response?.data?.message || "Failed to add employee. Please try again."
+            );
+        } finally {
+            setFormLoading(false);
+        }
+        };
 
     useEffect(() => {
     fetchEmployees();
@@ -42,15 +120,263 @@ function Employees() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">
+            <h1 className="text-2xl font-bold text-slate-800">
             Employees
-          </h1>
+            </h1>
 
-          <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-slate-500 mt-1">
             Manage your employees and workforce.
-          </p>
+            </p>
         </div>
-      </div>
+
+        <button
+            onClick={() => {
+            setShowForm(true);
+            setFormError("");
+            }}
+            className="px-5 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
+        >
+            + Add Employee
+        </button>
+        </div>
+
+        {/* Add Employee Form */}
+        {showForm && (
+        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-6">
+            <div>
+                <h2 className="text-lg font-semibold text-slate-800">
+                Add New Employee
+                </h2>
+                <p className="text-sm text-slate-500 mt-1">
+                Enter employee information below.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                onClick={() => {
+                setShowForm(false);
+                setFormError("");
+                }}
+                className="text-slate-400 hover:text-slate-700 text-xl"
+            >
+                ✕
+            </button>
+            </div>
+
+            <form onSubmit={handleAddEmployee} className="space-y-6">
+            {/* Basic Information */}
+            <div>
+                <h3 className="text-sm font-semibold text-slate-700 mb-3">
+                Basic Information
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[
+                    ["employeeCode", "Employee Code", "EMP-004"],
+                    ["name", "Full Name", "Employee full name"],
+                    ["phone", "Phone", "Phone number"],
+                    ["email", "Email", "employee@example.com"],
+                    ["designation", "Designation", "Ceiling Installer"],
+                    ["department", "Department", "Installation"],
+                ].map(([name, label, placeholder]) => (
+                    <div key={name}>
+                    <label className="block text-sm font-medium text-slate-600 mb-1">
+                        {label}
+                    </label>
+
+                    <input
+                        name={name}
+                        type={name === "email" ? "email" : "text"}
+                        value={formData[name]}
+                        onChange={(e) =>
+                        setFormData((prev) => ({
+                            ...prev,
+                            [name]: e.target.value,
+                        }))
+                        }
+                        required={
+                        ["employeeCode", "name", "phone", "designation"].includes(name)
+                        }
+                        placeholder={placeholder}
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                    </div>
+                ))}
+                </div>
+            </div>
+
+            {/* Employment Information */}
+            <div>
+                <h3 className="text-sm font-semibold text-slate-700 mb-3">
+                Employment Information
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label className="block text-sm font-medium text-slate-600 mb-1">
+                    Joining Date
+                    </label>
+                    <input
+                    type="date"
+                    value={formData.joiningDate}
+                    onChange={(e) =>
+                        setFormData((prev) => ({
+                        ...prev,
+                        joiningDate: e.target.value,
+                        }))
+                    }
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm"
+                    />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-slate-600 mb-1">
+                    Monthly Salary (₹)
+                    </label>
+                    <input
+                    type="number"
+                    min="0"
+                    value={formData.salary}
+                    onChange={(e) =>
+                        setFormData((prev) => ({
+                        ...prev,
+                        salary: e.target.value,
+                        }))
+                    }
+                    placeholder="25000"
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm"
+                    />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-slate-600 mb-1">
+                    Employee Status
+                    </label>
+                    <select
+                    value={formData.status}
+                    onChange={(e) =>
+                        setFormData((prev) => ({
+                        ...prev,
+                        status: e.target.value,
+                        }))
+                    }
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm bg-white"
+                    >
+                    <option value="ACTIVE">Active</option>
+                    <option value="INACTIVE">Inactive</option>
+                    <option value="ON_LEAVE">On Leave</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-slate-600 mb-1">
+                    Skills (comma separated)
+                    </label>
+                    <input
+                    value={formData.skills.join(", ")}
+                    onChange={(e) =>
+                        setFormData((prev) => ({
+                        ...prev,
+                        skills: e.target.value
+                            .split(",")
+                            .map((skill) => skill.trim())
+                            .filter(Boolean),
+                        }))
+                    }
+                    placeholder="POP, Gypsum, False Ceiling"
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm"
+                    />
+                </div>
+                </div>
+            </div>
+
+            {/* Emergency Contact */}
+            <div>
+                <h3 className="text-sm font-semibold text-slate-700 mb-3">
+                Emergency Contact
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[
+                    ["name", "Contact Name"],
+                    ["phone", "Contact Phone"],
+                    ["relationship", "Relationship"],
+                ].map(([name, label]) => (
+                    <div key={name}>
+                    <label className="block text-sm font-medium text-slate-600 mb-1">
+                        {label}
+                    </label>
+
+                    <input
+                        value={formData.emergencyContact[name]}
+                        onChange={(e) =>
+                        setFormData((prev) => ({
+                            ...prev,
+                            emergencyContact: {
+                            ...prev.emergencyContact,
+                            [name]: e.target.value,
+                            },
+                        }))
+                        }
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm"
+                    />
+                    </div>
+                ))}
+                </div>
+            </div>
+
+            {/* Notes */}
+            <div>
+                <label className="block text-sm font-medium text-slate-600 mb-1">
+                Notes
+                </label>
+                <textarea
+                rows="3"
+                value={formData.notes}
+                onChange={(e) =>
+                    setFormData((prev) => ({
+                    ...prev,
+                    notes: e.target.value,
+                    }))
+                }
+                placeholder="Additional employee information..."
+                className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm resize-y"
+                />
+            </div>
+
+            {/* Error */}
+            {formError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">
+                {formError}
+                </div>
+            )}
+
+            {/* Buttons */}
+            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                <button
+                type="button"
+                onClick={() => {
+                    setShowForm(false);
+                    setFormError("");
+                }}
+                className="px-4 py-2.5 border border-slate-200 rounded-lg text-sm font-medium text-slate-700"
+                >
+                Cancel
+                </button>
+
+                <button
+                type="submit"
+                disabled={formLoading}
+                className="px-5 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700"
+                >
+                Add Employee
+                </button>
+            </div>
+            </form>
+        </div>
+        )}
 
       {/* Employee Directory */}
         <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
