@@ -6,6 +6,7 @@ import Quotations from "../pages/Quotations";
 import Dashboard from "../pages/Dashboard";
 import Invoices from "../pages/Invoices";
 import Customers from "../pages/Customers";
+import Employees from "../pages/Employees";
 
 function AdminLayout({ user, onLogout }) {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -24,6 +25,9 @@ function AdminLayout({ user, onLogout }) {
 
       case "Invoices":
         return <Invoices />;
+
+      case "Employees":
+        return <Employees />;
 
       default:
         return <Dashboard setActivePage={setActivePage} />;
