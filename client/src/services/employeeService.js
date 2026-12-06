@@ -45,3 +45,18 @@ export const updateEmployee = async (employeeId, employeeData) => {
 
   return response.data.data;
 };
+
+export const deleteEmployee = async (employeeId) => {
+  const token = localStorage.getItem("token");
+
+  const response = await axios.delete(
+    `${API_URL}/${employeeId}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  return response.data;
+};
