@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { getEmployees, createEmployee,} from "../services/employeeService";
+import { getEmployees, createEmployee,updateEmployee,} from "../services/employeeService";
 function Employees() {
     const [employees, setEmployees] = useState([]);
+    const [selectedEmployee, setSelectedEmployee] = useState(null);
+    const [isEditing, setIsEditing] = useState(false);
     const [search, setSearch] = useState("");
     const [showForm, setShowForm] = useState(false);
     const [formLoading, setFormLoading] = useState(false);
@@ -64,7 +66,11 @@ function Employees() {
                 : undefined,
             };
 
+            if (isEditing && selectedEmployee?._id) {
+            await updateEmployee(selectedEmployee._id, payload);
+            } else {
             await createEmployee(payload);
+            }
 
             setFormData({
             employeeCode: "",
@@ -378,6 +384,150 @@ function Employees() {
         </div>
         )}
 
+        {/* Employee Details */}
+        {selectedEmployee && (
+        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-6">
+            <div>
+                <h2 className="text-lg font-semibold text-slate-800">
+                Employee Details
+                </h2>
+                <p className="text-sm text-slate-500 mt-1">
+                Complete employee information
+                </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+                <button
+                    type="button"
+                    onClick={() => {
+                    setFormData({
+                        employeeCode: selectedEmployee.employeeCode || "",
+                        name: selectedEmployee.name || "",
+                        phone: selectedEmployee.phone || "",
+                        email: selectedEmployee.email || "",
+                        designation: selectedEmployee.designation || "",
+                        department: selectedEmployee.department || "",
+                        skills: selectedEmployee.skills || [],
+                        joiningDate: selectedEmployee.joiningDate
+                        ? new Date(selectedEmployee.joiningDate)
+                            .toISOString()
+                            .split("T")[0]
+                        : "",
+                        salary: selectedEmployee.salary ?? "",
+                        emergencyContact: {
+                        name: selectedEmployee.emergencyContact?.name || "",
+                        phone: selectedEmployee.emergencyContact?.phone || "",
+                        relationship: selectedEmployee.emergencyContact?.relationship || "",
+                        },
+                        status: selectedEmployee.status || "ACTIVE",
+                        notes: selectedEmployee.notes || "",
+                    });
+
+                    setIsEditing(true);
+                    setFormError("");
+                    setShowForm(true);
+                    }}
+                    className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700"
+                >
+                    Edit Employee
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setSelectedEmployee(null)}
+                    className="text-slate-500 hover:text-red-600 text-sm font-medium"
+                >
+                    Close
+                </button>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div>
+                <p className="text-sm text-slate-500">Full Name</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.name}
+                </p>
+            </div>
+
+            <div>
+                <p className="text-sm text-slate-500">Employee Code</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.employeeCode}
+                </p>
+            </div>
+
+            <div>
+                <p className="text-sm text-slate-500">Designation</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.designation}
+                </p>
+            </div>
+
+            <div>
+                <p className="text-sm text-slate-500">Department</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.department || "—"}
+                </p>
+            </div>
+
+            <div>
+                <p className="text-sm text-slate-500">Phone</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.phone}
+                </p>
+            </div>
+
+            <div>
+                <p className="text-sm text-slate-500">Email</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.email || "—"}
+                </p>
+            </div>
+
+            <div>
+                <p className="text-sm text-slate-500">Monthly Salary</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.salary != null
+                    ? `₹${selectedEmployee.salary}`
+                    : "—"}
+                </p>
+            </div>
+
+            <div>
+                <p className="text-sm text-slate-500">Status</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.status}
+                </p>
+            </div>
+
+            <div>
+                <p className="text-sm text-slate-500">Joining Date</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.joiningDate
+                    ? new Date(selectedEmployee.joiningDate).toLocaleDateString("en-IN")
+                    : "—"}
+                </p>
+            </div>
+
+            <div className="md:col-span-2 lg:col-span-3">
+                <p className="text-sm text-slate-500">Skills</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.skills?.join(", ") || "—"}
+                </p>
+            </div>
+
+            <div className="md:col-span-2 lg:col-span-3">
+                <p className="text-sm text-slate-500">Notes</p>
+                <p className="font-semibold text-slate-800">
+                {selectedEmployee.notes || "—"}
+                </p>
+            </div>
+            </div>
+        </div>
+        )}
+
       {/* Employee Directory */}
         <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -443,7 +593,13 @@ function Employees() {
                     <tr key={employee._id} className="hover:bg-slate-50">
                     <td className="px-5 py-4">
                         <div className="font-semibold text-slate-800">
-                        {employee.name}
+                        <button
+                            type="button"
+                            onClick={() => setSelectedEmployee(employee)}
+                            className="font-semibold text-slate-800 hover:text-indigo-600 transition-colors text-left"
+                            >
+                            {employee.name}
+                        </button>
                         </div>
                         <div className="text-sm text-slate-500">
                         {employee.email || "No email"}
