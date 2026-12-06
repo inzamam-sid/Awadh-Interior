@@ -29,3 +29,19 @@ export const createEmployee = async (employeeData) => {
 
   return response.data.data;
 };
+
+export const updateEmployee = async (employeeId, employeeData) => {
+  const token = localStorage.getItem("token");
+
+  const response = await axios.patch(
+    `${API_URL}/${employeeId}`,
+    employeeData,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  return response.data.data;
+};
