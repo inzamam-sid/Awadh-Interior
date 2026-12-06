@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { getEmployees, createEmployee,updateEmployee,} from "../services/employeeService";
+import { getEmployees, createEmployee,updateEmployee, deleteEmployee,} from "../services/employeeService";
 function Employees() {
     const [employees, setEmployees] = useState([]);
     const [selectedEmployee, setSelectedEmployee] = useState(null);
     const [isEditing, setIsEditing] = useState(false);
+    const [employeeToDelete, setEmployeeToDelete] = useState(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [showForm, setShowForm] = useState(false);
     const [formLoading, setFormLoading] = useState(false);
@@ -108,6 +110,33 @@ function Employees() {
     useEffect(() => {
     fetchEmployees();
     }, []);
+
+    const handleDeleteEmployee = async () => {
+        if (!employeeToDelete?._id) return;
+
+        try {
+            setDeleteLoading(true);
+
+            await deleteEmployee(employeeToDelete._id);
+
+            setEmployeeToDelete(null);
+
+            if (selectedEmployee?._id === employeeToDelete._id) {
+            setSelectedEmployee(null);
+            }
+
+            await fetchEmployees();
+        } catch (err) {
+            console.error("Error deleting employee:", err);
+
+            setFormError(
+            err.response?.data?.message ||
+                "Failed to delete employee. Please try again."
+            );
+        } finally {
+            setDeleteLoading(false);
+        }
+        };
 
     const filteredEmployees = employees.filter((employee) => {
     const searchTerm = search.toLowerCase();
@@ -384,6 +413,45 @@ function Employees() {
         </div>
         )}
 
+        {/* Delete Confirmation Dialog */}
+        {employeeToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+            <h2 className="text-lg font-semibold text-slate-800">
+                Delete Employee?
+            </h2>
+
+            <p className="text-sm text-slate-600 mt-3">
+                Are you sure you want to delete{" "}
+                <span className="font-semibold">
+                {employeeToDelete.name}
+                </span>
+                ? This action cannot be undone.
+            </p>
+
+            <div className="flex justify-end gap-3 mt-6">
+                <button
+                type="button"
+                onClick={() => setEmployeeToDelete(null)}
+                disabled={deleteLoading}
+                className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                Cancel
+                </button>
+
+                <button
+                type="button"
+                onClick={handleDeleteEmployee}
+                disabled={deleteLoading}
+                className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-50"
+                >
+                {deleteLoading ? "Deleting..." : "Yes, Delete"}
+                </button>
+            </div>
+            </div>
+        </div>
+        )}
+
         {/* Employee Details */}
         {selectedEmployee && (
         <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
@@ -431,6 +499,15 @@ function Employees() {
                     className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700"
                 >
                     Edit Employee
+                </button>
+
+                {/* Delete Employee Button */}
+                <button
+                    type="button"
+                    onClick={() => setEmployeeToDelete(selectedEmployee)}
+                    className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700"
+                >
+                    Delete Employee
                 </button>
 
                 <button
