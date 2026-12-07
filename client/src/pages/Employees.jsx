@@ -8,7 +8,8 @@ function Employees() {
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
-    const employeesPerPage = 10;
+    const [employeesPerPage, setEmployeesPerPage] = useState(10);
+    //const employeesPerPage = 10;
     const [showForm, setShowForm] = useState(false);
     const [formLoading, setFormLoading] = useState(false);
     const [formError, setFormError] = useState("");
@@ -732,39 +733,58 @@ function Employees() {
             </div>
 
             {/* Pagination Controls */}
-<div className="flex items-center justify-between px-4 py-4 border-t border-slate-200">
-  <p className="text-sm text-slate-500">
-    Showing {filteredEmployees.length === 0 ? 0 : startIndex + 1}
-    {" "}to{" "}
-    {Math.min(startIndex + employeesPerPage, filteredEmployees.length)}
-    {" "}of {filteredEmployees.length} employees
-  </p>
+            <div className="flex items-center justify-between px-4 py-4 border-t border-slate-200">
+            <p className="text-sm text-slate-500">
+                Showing {filteredEmployees.length === 0 ? 0 : startIndex + 1}
+                {" "}to{" "}
+                {Math.min(startIndex + employeesPerPage, filteredEmployees.length)}
+                {" "}of {filteredEmployees.length} employees
+            </p>
 
-  <div className="flex items-center gap-2">
-    <button
-      type="button"
-      onClick={() => setCurrentPage((prev) => prev - 1)}
-      disabled={currentPage === 1}
-      className="px-3 py-2 border border-slate-300 rounded-lg text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50"
-    >
-      Previous
-    </button>
+            <div className="flex items-center gap-2">
+                <label className="text-sm text-slate-500">
+                    Rows:
+                </label>
 
-    <span className="text-sm text-slate-600 px-2">
-      Page {currentPage} of {Math.max(totalPages, 1)}
-    </span>
+                <select
+                    value={employeesPerPage}
+                    onChange={(e) => {
+                    setEmployeesPerPage(Number(e.target.value));
+                    setCurrentPage(1);
+                    }}
+                    className="px-2 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                    <option value={10}>10</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                </select>
+            </div>
 
-    <button
-      type="button"
-      onClick={() => setCurrentPage((prev) => prev + 1)}
-      disabled={currentPage >= totalPages}
-      className="px-3 py-2 border border-slate-300 rounded-lg text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50"
-    >
-      Next
-    </button>
-  </div>
-</div>
-</div>
+            <div className="flex items-center gap-2">
+                <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => prev - 1)}
+                disabled={currentPage === 1}
+                className="px-3 py-2 border border-slate-300 rounded-lg text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50"
+                >
+                Previous
+                </button>
+
+                <span className="text-sm text-slate-600 px-2">
+                Page {currentPage} of {Math.max(totalPages, 1)}
+                </span>
+
+                <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => prev + 1)}
+                disabled={currentPage >= totalPages}
+                className="px-3 py-2 border border-slate-300 rounded-lg text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50"
+                >
+                Next
+                </button>
+            </div>
+            </div>
+            </div>
         )}
         </div>
     </div>
