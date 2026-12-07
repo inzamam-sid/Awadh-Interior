@@ -7,6 +7,8 @@ function Employees() {
     const [employeeToDelete, setEmployeeToDelete] = useState(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [search, setSearch] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const employeesPerPage = 10;
     const [showForm, setShowForm] = useState(false);
     const [formLoading, setFormLoading] = useState(false);
     const [formError, setFormError] = useState("");
@@ -139,17 +141,29 @@ function Employees() {
         };
 
     const filteredEmployees = employees.filter((employee) => {
-    const searchTerm = search.toLowerCase();
+        const searchTerm = search.toLowerCase();
 
-    return (
-        employee.name?.toLowerCase().includes(searchTerm) ||
-        employee.employeeCode?.toLowerCase().includes(searchTerm) ||
-        employee.designation?.toLowerCase().includes(searchTerm) ||
-        employee.department?.toLowerCase().includes(searchTerm) ||
-        employee.phone?.toLowerCase().includes(searchTerm) ||
-        employee.email?.toLowerCase().includes(searchTerm)
-    );
+        return (
+            employee.name?.toLowerCase().includes(searchTerm) ||
+            employee.employeeCode?.toLowerCase().includes(searchTerm) ||
+            employee.designation?.toLowerCase().includes(searchTerm) ||
+            employee.department?.toLowerCase().includes(searchTerm) ||
+            employee.phone?.toLowerCase().includes(searchTerm) ||
+            employee.email?.toLowerCase().includes(searchTerm)
+        );
     });
+
+    const totalPages = Math.ceil(
+    filteredEmployees.length / employeesPerPage
+    );
+
+    const startIndex = (currentPage - 1) * employeesPerPage;
+
+    const currentEmployees = filteredEmployees.slice(
+    startIndex,
+    startIndex + employeesPerPage
+    );
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -640,6 +654,7 @@ function Employees() {
             No employees found.
             </div>
         ) : (
+            <div>
             <div className="overflow-x-auto">
             <table className="w-full text-left">
                 <thead className="bg-slate-50 border-b border-slate-200">
@@ -666,7 +681,7 @@ function Employees() {
                 </thead>
 
                 <tbody className="divide-y divide-slate-100">
-                {filteredEmployees.map((employee) => (
+                {currentEmployees.map((employee) => (
                     <tr key={employee._id} className="hover:bg-slate-50">
                     <td className="px-5 py-4">
                         <div className="font-semibold text-slate-800">
@@ -715,6 +730,41 @@ function Employees() {
                 </tbody>
             </table>
             </div>
+
+            {/* Pagination Controls */}
+<div className="flex items-center justify-between px-4 py-4 border-t border-slate-200">
+  <p className="text-sm text-slate-500">
+    Showing {filteredEmployees.length === 0 ? 0 : startIndex + 1}
+    {" "}to{" "}
+    {Math.min(startIndex + employeesPerPage, filteredEmployees.length)}
+    {" "}of {filteredEmployees.length} employees
+  </p>
+
+  <div className="flex items-center gap-2">
+    <button
+      type="button"
+      onClick={() => setCurrentPage((prev) => prev - 1)}
+      disabled={currentPage === 1}
+      className="px-3 py-2 border border-slate-300 rounded-lg text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50"
+    >
+      Previous
+    </button>
+
+    <span className="text-sm text-slate-600 px-2">
+      Page {currentPage} of {Math.max(totalPages, 1)}
+    </span>
+
+    <button
+      type="button"
+      onClick={() => setCurrentPage((prev) => prev + 1)}
+      disabled={currentPage >= totalPages}
+      className="px-3 py-2 border border-slate-300 rounded-lg text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50"
+    >
+      Next
+    </button>
+  </div>
+</div>
+</div>
         )}
         </div>
     </div>
