@@ -11,6 +11,13 @@ export const PERMISSIONS = {
   EMPLOYEE_UPDATE: "employee:update",
   EMPLOYEE_DELETE: "employee:delete",
 
+  // Attendance
+  // Attendance
+  ATTENDANCE_VIEW: "attendance:view",
+  ATTENDANCE_CREATE: "attendance:create",
+  ATTENDANCE_UPDATE: "attendance:update",
+  ATTENDANCE_DELETE: "attendance:delete",
+
   // Leads
   LEAD_VIEW: "lead:view",
   LEAD_CREATE: "lead:create",
