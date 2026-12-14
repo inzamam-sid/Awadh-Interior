@@ -9,6 +9,7 @@ import customerRoutes from "./modules/customers/customer.routes.js";
 import siteVisitRoutes from "./modules/site-visits/site-visit.routes.js";
 import publicSiteVisitRoutes from "./modules/site-visits/site-visit.public.routes.js";
 import employeeRoutes from "./modules/employees/employee.routes.js";
+import attendanceRoutes from "./modules/attendance/attendance.routes.js";
 import projectRoutes from "./modules/projects/project.routes.js";
 import taskRoutes from "./modules/tasks/task.routes.js";
 import milestoneRoutes from "./modules/milestones/milestone.routes.js";
@@ -79,6 +80,11 @@ app.use(
 app.use(
   "/api/v1/employees",
   employeeRoutes
+);
+
+app.use(
+  "/api/v1/attendance",
+  attendanceRoutes
 );
 
 app.use(
