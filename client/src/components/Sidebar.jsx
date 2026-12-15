@@ -19,6 +19,7 @@ const menuItems = [
   { name: "Dashboard", icon: LayoutDashboard },
   { name: "Customers", icon: Users },
   { name: "Employees", icon: UserRound },
+  { name: "Attendance", icon: ClipboardList },
   { name: "Projects", icon: FolderKanban },
   { name: "Tasks", icon: ClipboardList },
   { name: "Quotations", icon: FileText },
