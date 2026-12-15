@@ -7,6 +7,7 @@ import Dashboard from "../pages/Dashboard";
 import Invoices from "../pages/Invoices";
 import Customers from "../pages/Customers";
 import Employees from "../pages/Employees";
+import Attendance from "../pages/Attendance";
 
 function AdminLayout({ user, onLogout }) {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -28,6 +29,9 @@ function AdminLayout({ user, onLogout }) {
 
       case "Employees":
         return <Employees />;
+      
+      case "Attendance":
+        return <Attendance />;
 
       default:
         return <Dashboard setActivePage={setActivePage} />;
