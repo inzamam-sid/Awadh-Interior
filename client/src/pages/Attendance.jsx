@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getAttendance, createAttendance, updateAttendance,deleteAttendance,} from "../services/attendanceService";
+import { getAttendance, createAttendance, updateAttendance,deleteAttendance,getMonthlyAttendance,} from "../services/attendanceService";
 import { getEmployees } from "../services/employeeService";
 
 function Attendance() {
@@ -12,6 +12,13 @@ function Attendance() {
 
     const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0]
+    );
+
+    const [monthlyReport, setMonthlyReport] = useState([]);
+    const [reportLoading, setReportLoading] = useState(false);
+    const [reportError, setReportError] = useState("");
+    const [selectedMonth, setSelectedMonth] = useState(
+     new Date().toISOString().slice(0, 7)
     );
 
     const [showForm, setShowForm] = useState(false);
@@ -54,6 +61,39 @@ function Attendance() {
     } finally {
         setLoading(false);
     }
+    };
+
+    const fetchMonthlyReport = async () => {
+        try {
+            setReportLoading(true);
+            setReportError("");
+
+            const [year, month] = selectedMonth.split("-").map(Number);
+
+            const startDate = new Date(
+            Date.UTC(year, month - 1, 1)
+            ).toISOString();
+
+            const endDate = new Date(
+            Date.UTC(year, month, 1)
+            ).toISOString();
+
+            const response = await getMonthlyAttendance(
+            startDate,
+            endDate
+            );
+
+            setMonthlyReport(response.data || []);
+        } catch (err) {
+            console.error("Error fetching monthly report:", err);
+
+            setReportError(
+            err.response?.data?.message ||
+                "Failed to load monthly attendance report."
+            );
+        } finally {
+            setReportLoading(false);
+        }
     };
 
     const handleMarkAttendance = async () => {
@@ -163,6 +203,39 @@ function Attendance() {
         fetchAttendanceData();
     }, [selectedDate]);
 
+    useEffect(() => {
+        fetchMonthlyReport();
+    }, [selectedMonth]);
+
+    const monthlyEmployeeStats = employees.map((employee) => {
+        const employeeRecords = monthlyReport.filter(
+            (record) =>
+            record.employeeId?._id === employee._id
+        );
+
+        return {
+            employeeId: employee._id,
+            name: employee.name,
+            employeeCode: employee.employeeCode,
+
+            present: employeeRecords.filter(
+            (record) => record.status === "PRESENT"
+            ).length,
+
+            absent: employeeRecords.filter(
+            (record) => record.status === "ABSENT"
+            ).length,
+
+            onLeave: employeeRecords.filter(
+            (record) => record.status === "ON_LEAVE"
+            ).length,
+
+            halfDay: employeeRecords.filter(
+            (record) => record.status === "HALF_DAY"
+            ).length,
+        };
+    });
+
     const totalEmployees = employees.length;
 
     const presentToday = attendance.filter(
@@ -180,6 +253,29 @@ function Attendance() {
     const halfDayToday = attendance.filter(
     (record) => record.status === "HALF_DAY"
     ).length;
+
+    const calculateWorkingHours = (checkIn, checkOut) => {
+        if (!checkIn || !checkOut) {
+            return "—";
+        }
+
+        const startTime = new Date(checkIn);
+        const endTime = new Date(checkOut);
+
+        let difference = endTime - startTime;
+
+        // Handle overnight shifts
+        if (difference < 0) {
+            difference += 24 * 60 * 60 * 1000;
+        }
+
+        const totalMinutes = Math.floor(difference / (1000 * 60));
+
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+
+        return `${hours}h ${minutes}m`;
+    };
 
   return (
     <div className="space-y-6">
@@ -429,6 +525,7 @@ function Attendance() {
                         "Status",
                         "Check In",
                         "Check Out",
+                        "Working Hours",
                         "Remarks",
                         "Actions",
                     ].map((heading) => (
@@ -487,6 +584,9 @@ function Attendance() {
                             })
                             : "—"}
                         </td>
+                        <td className="px-5 py-4 text-sm font-semibold text-slate-700">
+                        {calculateWorkingHours(record.checkIn, record.checkOut)}
+                        </td>
 
                         <td className="px-5 py-4 text-sm text-slate-600">
                         {record.remarks || "—"}
@@ -516,6 +616,104 @@ function Attendance() {
             )}
 
       </div>
+
+      {/* Monthly Attendance Report */}
+        <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+
+        <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+            <h2 className="text-lg font-semibold text-slate-800">
+                Monthly Attendance Report
+            </h2>
+
+            <p className="text-sm text-slate-500 mt-1">
+                Employee-wise attendance summary.
+            </p>
+            </div>
+
+            <input
+            type="month"
+            value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)}
+            className="px-4 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+        </div>
+
+        {reportLoading ? (
+            <div className="p-8 text-center text-slate-500">
+            Loading monthly report...
+            </div>
+        ) : reportError ? (
+            <div className="p-8 text-center text-red-500">
+            {reportError}
+            </div>
+        ) : (
+            <div className="overflow-x-auto">
+            <table className="w-full text-left">
+                <thead className="bg-slate-50 border-b border-slate-200">
+                <tr>
+                    {[
+                    "Employee",
+                    "Employee Code",
+                    "Present",
+                    "Absent",
+                    "On Leave",
+                    "Half Day",
+                    ].map((heading) => (
+                    <th
+                        key={heading}
+                        className="px-5 py-4 text-sm font-semibold text-slate-600"
+                    >
+                        {heading}
+                    </th>
+                    ))}
+                </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-100">
+                {monthlyEmployeeStats.map((employee) => (
+                    <tr key={employee.employeeId} className="hover:bg-slate-50">
+                    <td className="px-5 py-4 font-semibold text-slate-800">
+                        {employee.name}
+                    </td>
+
+                    <td className="px-5 py-4 text-sm text-slate-600">
+                        {employee.employeeCode}
+                    </td>
+
+                    <td className="px-5 py-4 text-sm font-semibold text-green-600">
+                        {employee.present}
+                    </td>
+
+                    <td className="px-5 py-4 text-sm font-semibold text-red-600">
+                        {employee.absent}
+                    </td>
+
+                    <td className="px-5 py-4 text-sm font-semibold text-orange-600">
+                        {employee.onLeave}
+                    </td>
+
+                    <td className="px-5 py-4 text-sm font-semibold text-amber-600">
+                        {employee.halfDay}
+                    </td>
+                    </tr>
+                ))}
+
+                {monthlyEmployeeStats.length === 0 && (
+                    <tr>
+                    <td
+                        colSpan="6"
+                        className="px-5 py-8 text-center text-slate-500"
+                    >
+                        No employees found.
+                    </td>
+                    </tr>
+                )}
+                </tbody>
+            </table>
+            </div>
+        )}
+        </div>
 
     </div>
   );
