@@ -59,6 +59,8 @@ export const getAttendanceController =
         employeeId: req.query.employeeId,
         status: req.query.status,
         date: req.query.date,
+        startDate: req.query.startDate,
+        endDate: req.query.endDate,
       });
 
       res.status(200).json({
