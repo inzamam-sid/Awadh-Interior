@@ -60,3 +60,17 @@ export const deleteAttendance = async (attendanceId) => {
 
   return response.data;
 };
+
+export const getMonthlyAttendance = async (startDate, endDate) => {
+  const response = await axios.get(API_URL, {
+    headers: getAuthHeaders(),
+    params: {
+      startDate,
+      endDate,
+      page: 1,
+      limit: 100,
+    },
+  });
+
+  return response.data;
+};
