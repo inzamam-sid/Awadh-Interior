@@ -76,6 +76,8 @@ export const getAttendance = async ({
   employeeId,
   status,
   date,
+  startDate,
+  endDate,
 }) => {
   const filter = {
     organizationId,
@@ -89,16 +91,21 @@ export const getAttendance = async ({
     filter.status = status;
   }
 
-  if (date) {
-    const startDate = new Date(date);
-    startDate.setUTCHours(0, 0, 0, 0);
+  if (startDate && endDate) {
+    filter.date = {
+      $gte: new Date(startDate),
+      $lt: new Date(endDate),
+    };
+  } else if (date) {
+    const start = new Date(date);
+    start.setUTCHours(0, 0, 0, 0);
 
-    const endDate = new Date(startDate);
-    endDate.setUTCDate(endDate.getUTCDate() + 1);
+    const end = new Date(start);
+    end.setUTCDate(end.getUTCDate() + 1);
 
     filter.date = {
-      $gte: startDate,
-      $lt: endDate,
+      $gte: start,
+      $lt: end,
     };
   }
 
