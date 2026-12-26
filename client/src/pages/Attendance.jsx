@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import * as XLSX from "xlsx-js-style";
 import { getAttendance, createAttendance, updateAttendance,deleteAttendance,getMonthlyAttendance,} from "../services/attendanceService";
 import { getEmployees } from "../services/employeeService";
 
@@ -235,6 +236,107 @@ function Attendance() {
             ).length,
         };
     });
+
+    const handleExportMonthlyReport = () => {
+        if (monthlyEmployeeStats.length === 0) {
+            alert("No employee data available to export.");
+            return;
+        }
+
+        const exportData = monthlyEmployeeStats.map((employee) => ({
+            "Employee Name": employee.name,
+            "Employee Code": employee.employeeCode,
+            "Present Days": employee.present,
+            "Absent Days": employee.absent,
+            "Leave Days": employee.onLeave,
+            "Half Days": employee.halfDay,
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(exportData);
+        // Set automatic column widths
+        worksheet["!cols"] = [
+        { wch: 24 }, // Employee Name
+        { wch: 18 }, // Employee Code
+        { wch: 16 }, // Present Days
+        { wch: 16 }, // Absent Days
+        { wch: 16 }, // Leave Days
+        { wch: 16 }, // Half Days
+        ];
+
+        // Style header row
+        const headerRange = XLSX.utils.decode_range(worksheet["!ref"]);
+
+        for (let column = headerRange.s.c; column <= headerRange.e.c; column++) {
+        const cellAddress = XLSX.utils.encode_cell({
+            r: 0,
+            c: column,
+        });
+
+        if (worksheet[cellAddress]) {
+            worksheet[cellAddress].s = {
+            font: {
+                bold: true,
+                color: { rgb: "FFFFFF" },
+                sz: 12,
+            },
+            fill: {
+                fgColor: { rgb: "17365D" },
+            },
+            alignment: {
+                horizontal: "center",
+                vertical: "center",
+            },
+            };
+        }
+        }
+
+        // Add borders and alignment to all cells
+        const borderStyle = {
+        top: { style: "thin", color: { rgb: "D1D5DB" } },
+        bottom: { style: "thin", color: { rgb: "D1D5DB" } },
+        left: { style: "thin", color: { rgb: "D1D5DB" } },
+        right: { style: "thin", color: { rgb: "D1D5DB" } },
+        };
+
+        for (let row = headerRange.s.r; row <= headerRange.e.r; row++) {
+        for (let column = headerRange.s.c; column <= headerRange.e.c; column++) {
+            const cellAddress = XLSX.utils.encode_cell({
+            r: row,
+            c: column,
+            });
+
+            if (worksheet[cellAddress]) {
+            worksheet[cellAddress].s = {
+                ...worksheet[cellAddress].s,
+                border: borderStyle,
+                alignment: {
+                vertical: "center",
+                horizontal: column < 2 ? "left" : "center",
+                },
+            };
+            }
+        }
+        }
+
+        // Set row heights
+        worksheet["!rows"] = [
+        { hpt: 28 },
+        ...Array(exportData.length).fill({ hpt: 22 }),
+        ];
+
+        const workbook = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            worksheet,
+            "Attendance Report"
+        );
+
+        XLSX.writeFile(
+            workbook,
+            `Attendance_Report_${selectedMonth}.xlsx`
+        );
+    };
 
     const totalEmployees = employees.length;
 
@@ -631,12 +733,21 @@ function Attendance() {
             </p>
             </div>
 
-            <input
-            type="month"
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className="px-4 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500"
-            />
+            <div className="flex items-center gap-3">
+                <input
+                    type="month"
+                    value={selectedMonth}
+                    onChange={(e) => setSelectedMonth(e.target.value)}
+                    className="px-4 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+
+                <button
+                    onClick={handleExportMonthlyReport}
+                    className="px-4 py-2.5 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 transition"
+                >
+                    Export Excel
+                </button>
+            </div>
         </div>
 
         {reportLoading ? (
